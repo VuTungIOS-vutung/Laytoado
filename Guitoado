@@ -1,0 +1,168 @@
+-- 🔥 GUI LẤY TỌA ĐỘ ROBLOX (LocalScript)
+-- Copy toàn bộ code dưới đây và dán vào một LocalScript
+-- Vị trí đặt: StarterPlayer → StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Tạo ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ToaDoGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Frame chính (có thể kéo thả)
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 280, 0, 160)
+mainFrame.Position = UDim2.new(0, 20, 0, 20)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.Parent = screenGui
+
+-- Bo góc
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = mainFrame
+
+-- Shadow (đẹp hơn)
+local shadow = Instance.new("Frame")
+shadow.Name = "Shadow"
+shadow.Size = UDim2.new(1, 10, 1, 10)
+shadow.Position = UDim2.new(0, -5, 0, -5)
+shadow.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+shadow.BackgroundTransparency = 0.7
+shadow.ZIndex = mainFrame.ZIndex - 1
+shadow.Parent = mainFrame
+
+local shadowCorner = Instance.new("UICorner")
+shadowCorner.CornerRadius = UDim.new(0, 12)
+shadowCorner.Parent = shadow
+
+-- Tiêu đề
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundTransparency = 1
+title.Text = "📍 TỌA ĐỘ NHÂN VẬT"
+title.TextColor3 = Color3.fromRGB(0, 255, 200)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = mainFrame
+
+-- Label hiển thị tọa độ
+local coordLabel = Instance.new("TextLabel")
+coordLabel.Size = UDim2.new(1, -20, 0, 80)
+coordLabel.Position = UDim2.new(0, 10, 0, 50)
+coordLabel.BackgroundTransparency = 1
+coordLabel.Text = "Đang tải..."
+coordLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+coordLabel.TextScaled = true
+coordLabel.Font = Enum.Font.Gotham
+coordLabel.TextXAlignment = Enum.TextXAlignment.Left
+coordLabel.Parent = mainFrame
+
+-- Nút Copy (đặt tọa độ vào TextBox để Ctrl + C)
+local copyButton = Instance.new("TextButton")
+copyButton.Size = UDim2.new(1, -20, 0, 30)
+copyButton.Position = UDim2.new(0, 10, 1, -40)
+copyButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+copyButton.Text = "📋 Copy Tọa Độ"
+copyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+copyButton.TextScaled = true
+copyButton.Font = Enum.Font.GothamBold
+copyButton.Parent = mainFrame
+
+local copyCorner = Instance.new("UICorner")
+copyCorner.CornerRadius = UDim.new(0, 8)
+copyCorner.Parent = copyButton
+
+-- TextBox ẩn để copy dễ dàng
+local copyBox = Instance.new("TextBox")
+copyBox.Size = UDim2.new(0, 1, 0, 1)
+copyBox.Position = UDim2.new(0, -100, 0, -100)
+copyBox.Text = ""
+copyBox.Parent = mainFrame
+
+-- Làm cho Frame có thể kéo thả
+local dragging = false
+local dragInput = nil
+local dragStart = nil
+local startPos = nil
+
+mainFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+	end
+end)
+
+mainFrame.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+-- Cập nhật tọa độ thời gian thực
+local character = nil
+local rootPart = nil
+
+local function updatePosition()
+	if not rootPart then return end
+	
+	local pos = rootPart.Position
+	local x = math.floor(pos.X * 100) / 100
+	local y = math.floor(pos.Y * 100) / 100
+	local z = math.floor(pos.Z * 100) / 100
+	
+	coordLabel.Text = string.format("X: %.2f\nY: %.2f\nZ: %.2f", x, y, z)
+end
+
+-- Xử lý khi nhân vật load
+local function onCharacterAdded(newChar)
+	character = newChar
+	rootPart = character:WaitForChild("HumanoidRootPart")
+end
+
+if player.Character then
+	onCharacterAdded(player.Character)
+end
+player.CharacterAdded:Connect(onCharacterAdded)
+
+-- Loop cập nhật
+RunService.Heartbeat:Connect(function()
+	updatePosition()
+end)
+
+-- Nút Copy
+copyButton.MouseButton1Click:Connect(function()
+	if rootPart then
+		local pos = rootPart.Position
+		local text = string.format("Vector3.new(%.2f, %.2f, %.2f)", pos.X, pos.Y, pos.Z)
+		copyBox.Text = text
+		copyBox:CaptureFocus()
+		copyBox:SelectAll()
+		
+		-- Hiệu ứng nút
+		copyButton.Text = "✅ Đã Copy!"
+		TweenService:Create(copyButton, TweenInfo.new(0.3), {BackgroundColor3 = Color3.fromRGB(0, 255, 100)}):Play()
+		
+		wait(1.5)
+		copyButton.Text = "📋 Copy Tọa Độ"
+		TweenService:Create(copyButton, TweenInfo.new(0.3), {BackgroundColor3 = Color3.fromRGB(0, 170, 255)}):Play()
+	end
+end)
+
+print("✅ GUI Lấy Tọa Độ đã được tạo! Kéo khung để di chuyển.")
